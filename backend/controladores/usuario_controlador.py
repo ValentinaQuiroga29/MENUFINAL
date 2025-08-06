@@ -38,7 +38,7 @@ def login():
     else:
         return jsonify({"error": "Credenciales inválidas"}), 401
 
-@usuario_rutas.route("/", methods=["GET"])
+@usuario_rutas.route("", methods=["GET"])
 def listar_usuarios():
     return jsonify(obtener_usuarios())
 
@@ -49,7 +49,7 @@ def get_usuario(id_usuario):
         return jsonify({"mensaje": "Usuario no encontrado"}), 404
     return jsonify(user)
 
-@usuario_rutas.route("/", methods=["POST"])
+@usuario_rutas.route("", methods=["POST"])
 def crear_usuario():
     datos = request.json
     insertar_usuario(

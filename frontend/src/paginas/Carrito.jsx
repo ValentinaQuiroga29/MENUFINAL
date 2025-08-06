@@ -68,7 +68,7 @@ export default function Carrito() {
     return sum + (precio * item.cantidad);
   }, 0);
 
-  // Envía el pedido al backend
+  // Confirma el pedido del cliente (el mesero se encargará de enviarlo a cocina después del pago)
   const enviarPedido = async () => {
     if (carrito.length === 0) {
       setMensaje("El carrito está vacío.");
@@ -76,7 +76,7 @@ export default function Carrito() {
     }
 
     setEnviando(true);
-    setMensaje("Enviando pedido...");
+    setMensaje("Confirmando pedido...");
 
     try {
       // Prepara los datos del pedido
@@ -97,7 +97,7 @@ export default function Carrito() {
 
       console.log('✅ Respuesta del servidor:', response.data);
 
-      setMensaje("✅ ¡Pedido enviado con éxito! El mesero recibirá una notificación para procesar tu pago.");
+      setMensaje("✅ ¡Pedido confirmado con éxito! El mesero revisará tu pedido y lo enviará a cocina.");
       vaciarCarrito();
       setTimeout(() => {
         navigate("/menu");
@@ -106,7 +106,7 @@ export default function Carrito() {
 
     } catch (error) {
       console.error('❌ Error al enviar pedido:', error);
-      setMensaje("❌ Error al enviar el pedido. Inténtalo de nuevo.");
+      setMensaje("❌ Error al confirmar el pedido. Inténtalo de nuevo.");
     } finally {
       setEnviando(false);
     }
@@ -364,7 +364,7 @@ export default function Carrito() {
                   transition: 'all 0.3s ease'
                 }}
               >
-                {enviando ? 'Enviando...' : 'Confirmar Pedido'}
+                {enviando ? 'Confirmando...' : 'Confirmar Pedido'}
               </Button>
               <Button 
                 variant="outlined" 

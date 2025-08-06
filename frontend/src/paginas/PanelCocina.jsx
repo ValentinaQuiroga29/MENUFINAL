@@ -14,8 +14,9 @@ import {
   CardContent,
   Chip
 } from '@mui/material';
-import { Restaurant, CheckCircle, Schedule } from '@mui/icons-material';
+import { Fastfood, CheckCircle, Schedule, LocalDining } from '@mui/icons-material';
 import axios from 'axios';
+import BACKEND_URL from '../config';
 
 export default function PanelCocina() {
   // Estados para pedidos y mensajes
@@ -24,11 +25,11 @@ export default function PanelCocina() {
 
   // Carga los pedidos pendientes y en preparación al montar y cada 30 segundos
   const cargarPedidos = () => {
-    axios.get('http://192.168.2.7:5000/pedidos')
+    axios.get(`${BACKEND_URL}/pedidos`)
       .then(res => {
         // Filtra los pedidos relevantes para la cocina
         const pedidosCocina = res.data.filter(p => 
-          p.estado === 'pendiente' || p.estado === 'en preparación'
+          p.estado === 'pendiente' || p.estado === 'en_preparacion'
         );
         setPedidos(pedidosCocina);
       })
@@ -45,9 +46,9 @@ export default function PanelCocina() {
     return () => clearInterval(interval);
   }, []);
 
-  // Cambia el estado de un pedido
+  // Cambia el estado de un pedido (solo el cocinero puede cambiar estados de preparación)
   const cambiarEstadoPedido = (idPedido, nuevoEstado) => {
-    axios.patch(`http://192.168.2.7:5000/pedidos/${idPedido}/estado`, {
+    axios.patch(`${BACKEND_URL}/pedidos/${idPedido}/estado`, {
       estado: nuevoEstado
     })
     .then(() => {
@@ -64,7 +65,7 @@ export default function PanelCocina() {
   const getColorEstado = (estado) => {
     switch (estado) {
       case 'pendiente': return 'warning.main';
-      case 'en preparación': return 'info.main';
+      case 'en_preparacion': return 'info.main';
       case 'listo': return 'success.main';
       default: return 'text.secondary';
     }
@@ -73,7 +74,7 @@ export default function PanelCocina() {
   const getIconoEstado = (estado) => {
     switch (estado) {
       case 'pendiente': return <Schedule />;
-      case 'en preparación': return <Restaurant />;
+      case 'en_preparacion': return <LocalDining />;
       case 'listo': return <CheckCircle />;
       default: return <Schedule />;
     }
@@ -128,7 +129,7 @@ export default function PanelCocina() {
                   <Chip
                     icon={getIconoEstado(p.estado)}
                     label={p.estado}
-                    color={p.estado === 'pendiente' ? 'warning' : 'info'}
+                    color={p.estado === 'pendiente' ? 'warning' : p.estado === 'en_preparacion' ? 'info' : 'default'}
                     variant="filled"
                     sx={{ fontWeight: 600 }}
                   />
@@ -136,6 +137,9 @@ export default function PanelCocina() {
                 
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   Fecha: {new Date(p.fecha_hora).toLocaleString()}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  Cliente ID: {p.id_cliente} | Mesero ID: {p.id_mesero || 'No asignado'}
                 </Typography>
 
                 {/* Acciones según el estado del pedido */}
@@ -151,7 +155,7 @@ export default function PanelCocina() {
                       Iniciar Preparación
                     </Button>
                   )}
-                  {p.estado === 'en preparación' && (
+                  {p.estado === 'en_preparacion' && (
                     <Button 
                       variant="contained" 
                       color="success"

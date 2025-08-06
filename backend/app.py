@@ -15,12 +15,13 @@ app = Flask(__name__)
 
 # Configuración de CORS para desarrollo
 CORS(app, 
-     origins=["http://localhost:5173", "http://192.168.2.7:5173", "http://127.0.0.1:5173"],
-     methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+     resources={r"/*": {"origins": "*"}},
+     methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
      allow_headers=["Content-Type", "Authorization"],
-     supports_credentials=False)
+     supports_credentials=True,
+     max_age=3600)
 
-app.config['UPLOAD_FOLDER'] = 'backend/static/uploads'
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
 
 # Asegura que el directorio exista

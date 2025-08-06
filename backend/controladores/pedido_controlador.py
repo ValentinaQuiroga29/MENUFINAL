@@ -7,7 +7,8 @@ from modelos.pedido import (
     eliminar_pedido,
     obtener_pedidos_por_usuario,
     cambiar_estado_pedido,
-    obtener_pedidos_por_estado
+    obtener_pedidos_por_estado,
+    calcular_total_pedido
 )
 from modelos.detalle_pedido import insertar_detalle_pedido
 from datetime import datetime
@@ -58,26 +59,47 @@ def crear_pedido():
 
 @pedido_rutas.route("/nuevo_pedido", methods=["POST"])
 def nuevo_pedido():
-    datos = request.json
-    
-    # Crear el pedido
-    id_cliente = datos["id_cliente"]
-    fecha_pedido = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    estado = "esperando_pago"  # Nuevo estado: esperando que el mesero reciba el pago
-    
-    id_pedido = insertar_pedido(id_cliente, fecha_pedido, estado, 0)
-    
-    # Crear los detalles del pedido
-    productos = datos.get("productos", [])
-    for producto in productos:
-        insertar_detalle_pedido(
-            id_pedido,
-            producto["id"],
-            producto["cantidad"],
-            producto["precio"]
-        )
-    
-    return jsonify({"mensaje": "Pedido creado y esperando pago", "id_pedido": id_pedido}), 201
+    try:
+        datos = request.json
+        
+        if not datos:
+            return jsonify({"error": "No se recibieron datos"}), 400
+        
+        # Validar datos requeridos
+        if "id_cliente" not in datos:
+            return jsonify({"error": "id_cliente es requerido"}), 400
+        
+        if "productos" not in datos or not datos["productos"]:
+            return jsonify({"error": "productos es requerido y no puede estar vacío"}), 400
+        
+        # Crear el pedido
+        id_cliente = datos["id_cliente"]
+        fecha_pedido = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        estado = "esperando_confirmacion"  # Estado: esperando que el mesero confirme el pedido
+        
+        id_pedido = insertar_pedido(id_cliente, fecha_pedido, estado, 0)
+        
+        # Crear los detalles del pedido
+        productos = datos.get("productos", [])
+        for producto in productos:
+            if "id" not in producto or "cantidad" not in producto or "precio" not in producto:
+                return jsonify({"error": "Cada producto debe tener id, cantidad y precio"}), 400
+            
+            insertar_detalle_pedido(
+                id_pedido,
+                producto["id"],
+                producto["cantidad"],
+                producto["precio"]
+            )
+        
+        return jsonify({
+            "mensaje": "Pedido creado y enviado al mesero para confirmación", 
+            "id_pedido": id_pedido
+        }), 201
+        
+    except Exception as e:
+        print(f"Error al crear pedido: {str(e)}")
+        return jsonify({"error": f"Error interno del servidor: {str(e)}"}), 500
 
 @pedido_rutas.route("/<int:id_pedido>", methods=["PUT"])
 def editar_pedido(id_pedido):
@@ -100,7 +122,11 @@ def cambiar_estado(id_pedido):
     datos = request.json
     nuevo_estado = datos.get("estado")
     
-    if nuevo_estado == "enviado_a_cocina":
+    if nuevo_estado == "confirmado_por_mesero":
+        # El mesero confirma el pedido y lo envía a cocina
+        cambiar_estado_pedido(id_pedido, "pendiente")  # Cambia a pendiente para cocina
+        return jsonify({"mensaje": "Pedido confirmado y enviado a cocina"}), 200
+    elif nuevo_estado == "enviado_a_cocina":
         # El mesero envía el pedido a cocina después de recibir el pago
         cambiar_estado_pedido(id_pedido, "pendiente")  # Cambia a pendiente para cocina
         return jsonify({"mensaje": "Pedido enviado a cocina"}), 200
@@ -108,7 +134,7 @@ def cambiar_estado(id_pedido):
         # El cocinero marca el pedido como completado
         cambiar_estado_pedido(id_pedido, "completado")
         return jsonify({"mensaje": "Pedido completado"}), 200
-    elif nuevo_estado in ["pendiente", "en_preparacion", "listo", "entregado", "cancelado", "esperando_pago"]:
+    elif nuevo_estado in ["pendiente", "en_preparacion", "listo", "entregado", "cancelado", "esperando_pago", "esperando_confirmacion"]:
         cambiar_estado_pedido(id_pedido, nuevo_estado)
         return jsonify({"mensaje": "Estado actualizado"}), 200
     else:
@@ -118,3 +144,14 @@ def cambiar_estado(id_pedido):
 def obtener_total(id_pedido):
     total = calcular_total_pedido(id_pedido)
     return jsonify({"total": total})
+
+@pedido_rutas.route("/<int:id_pedido>/detalles", methods=["GET"])
+def obtener_detalles_pedido(id_pedido):
+    """Obtiene los detalles de un pedido específico"""
+    from modelos.detalle_pedido import obtener_detalles_por_pedido
+    
+    detalles = obtener_detalles_por_pedido(id_pedido)
+    if not detalles:
+        return jsonify({"mensaje": "No se encontraron detalles para este pedido"}), 404
+    
+    return jsonify(detalles)

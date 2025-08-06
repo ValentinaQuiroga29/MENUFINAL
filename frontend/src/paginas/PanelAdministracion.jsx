@@ -1,12 +1,17 @@
 // PanelAdministracion.jsx
 // Panel de administración para gestionar platillos, usuarios, categorías y ver estadísticas.
+// Permite al administrador:
+// - Ver estadísticas del sistema
+// - Gestionar platillos (crear, editar, eliminar, cambiar disponibilidad)
+// - Gestionar usuarios (crear, editar, eliminar)
+// - Gestionar categorías (crear, editar, eliminar)
 
 import React, { useEffect, useState } from 'react';
 import { 
   TextField, Button, List, ListItem, ListItemText, Typography, Box, IconButton, Alert,
   Tabs, Tab, Card, CardContent, Grid, Dialog, DialogTitle, DialogContent, DialogActions
 } from '@mui/material';
-import { Delete, Edit, Add, People, Restaurant, Assessment } from '@mui/icons-material';
+import { Delete, Edit, Add, People, Fastfood, Assessment, Category, LocalDining, LocalBar, Icecream, SetMeal } from '@mui/icons-material';
 import axios from 'axios';
 import BACKEND_URL from '../config';
 
@@ -47,13 +52,21 @@ export default function PanelAdministracion() {
   };
 
   // Carga usuarios desde el backend
-  const cargarUsuarios = () => {
-    axios.get(`${BACKEND_URL}/usuarios`)
-      .then(res => setUsuarios(res.data))
-      .catch(err => {
-        console.error(err);
-        setMensaje('Error al cargar usuarios');
+  const cargarUsuarios = async () => {
+    try {
+      console.log('🔄 Cargando usuarios...');
+      const response = await axios.get(`${BACKEND_URL}/usuarios`, {
+        headers: {
+          "Content-Type": "application/json"
+        }
       });
+      console.log('✅ Usuarios cargados:', response.data);
+      console.log('📊 Número de usuarios:', response.data.length);
+      setUsuarios(response.data);
+    } catch (err) {
+      console.error('❌ Error al cargar usuarios:', err);
+      setMensaje('Error al cargar usuarios');
+    }
   };
 
   // Carga categorías desde el backend
@@ -88,6 +101,13 @@ export default function PanelAdministracion() {
   const guardarPlatillo = () => {
     if (!formulario.nombre || !formulario.precio) {
       setMensaje('Nombre y precio son requeridos');
+      return;
+    }
+
+    // Validar que el precio sea un número válido
+    const precio = parseFloat(formulario.precio);
+    if (isNaN(precio) || precio <= 0) {
+      setMensaje('El precio debe ser un número válido mayor a 0');
       return;
     }
 
@@ -149,55 +169,88 @@ export default function PanelAdministracion() {
     }
   };
 
+  const cambiarEstadoPlatillo = (id, nuevoEstado) => {
+    axios.patch(`${BACKEND_URL}/platillos/${id}/estado`, { estado: nuevoEstado })
+      .then(() => {
+        cargarPlatillos();
+        setMensaje(`Platillo ${nuevoEstado === 'disponible' ? 'disponible' : 'no disponible'} exitosamente`);
+      })
+      .catch(err => {
+        console.error(err);
+        setMensaje('Error al cambiar estado del platillo');
+      });
+  };
+
   // Funciones para CRUD de usuarios
   const manejarCambioUsuario = (e) => {
     setFormularioUsuario({ ...formularioUsuario, [e.target.name]: e.target.value });
   };
 
-  const guardarUsuario = () => {
-    if (!formularioUsuario.nombre || !formularioUsuario.correo) {
-      setMensaje('Nombre y correo son requeridos');
-      return;
-    }
+  const guardarUsuario = async () => {
+    try {
+      if (!formularioUsuario.nombre || !formularioUsuario.correo) {
+        setMensaje('Nombre y correo son requeridos');
+        return;
+      }
 
-    // Para edición, no requerimos contraseña si está vacía
-    if (!editandoUsuario && !formularioUsuario.contraseña) {
-      setMensaje('Contraseña es requerida para nuevos usuarios');
-      return;
-    }
+      // Validar formato de correo electrónico
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formularioUsuario.correo)) {
+        setMensaje('El correo electrónico no tiene un formato válido');
+        return;
+      }
 
-    const datosUsuario = {
-      nombre: formularioUsuario.nombre,
-      correo: formularioUsuario.correo,
-      rol: formularioUsuario.rol
-    };
+      // Para edición, no requerimos contraseña si está vacía
+      if (!editandoUsuario && !formularioUsuario.contraseña) {
+        setMensaje('Contraseña es requerida para nuevos usuarios');
+        return;
+      }
 
-    // Solo incluir contraseña si no está vacía
-    if (formularioUsuario.contraseña) {
-      datosUsuario.contraseña = formularioUsuario.contraseña;
-    }
+      // Validar contraseña para nuevos usuarios
+      if (!editandoUsuario && formularioUsuario.contraseña.length < 6) {
+        setMensaje('La contraseña debe tener al menos 6 caracteres');
+        return;
+      }
 
-    const url = editandoUsuario
-      ? `${BACKEND_URL}/usuarios/${editandoUsuario}`
-      : `${BACKEND_URL}/usuarios`;
+      const datosUsuario = {
+        nombre: formularioUsuario.nombre,
+        correo: formularioUsuario.correo,
+        rol: formularioUsuario.rol
+      };
 
-    const metodo = editandoUsuario ? axios.put : axios.post;
+      // Solo incluir contraseña si no está vacía
+      if (formularioUsuario.contraseña) {
+        datosUsuario.contraseña = formularioUsuario.contraseña;
+      }
 
-    metodo(url, datosUsuario)
-      .then((response) => {
-        console.log('Respuesta del servidor:', response.data);
-        cargarUsuarios();
-        setFormularioUsuario({ nombre: '', correo: '', contraseña: '', rol: 'cliente' });
-        setEditandoUsuario(null);
-        setMensaje(editandoUsuario ? 'Usuario actualizado exitosamente' : 'Usuario creado exitosamente');
-        setOpenDialog(false);
-        setDialogType('');
-      })
-      .catch(err => {
-        console.error('Error completo:', err);
-        console.error('Respuesta del servidor:', err.response?.data);
-        setMensaje(`Error al guardar usuario: ${err.response?.data?.mensaje || err.message}`);
+      const url = editandoUsuario
+        ? `${BACKEND_URL}/usuarios/${editandoUsuario}`
+        : `${BACKEND_URL}/usuarios`;
+
+      const metodo = editandoUsuario ? 'PUT' : 'POST';
+
+      const respuesta = await axios({
+        method: metodo,
+        url: url,
+        data: datosUsuario,
+        headers: {
+          "Content-Type": "application/json"
+        }
       });
+
+      console.log("✅ Usuario guardado con éxito:", respuesta.data);
+      console.log('🔄 Recargando usuarios...');
+      cargarUsuarios();
+      setFormularioUsuario({ nombre: '', correo: '', contraseña: '', rol: 'cliente' });
+      setEditandoUsuario(null);
+      setMensaje(editandoUsuario ? 'Usuario actualizado exitosamente' : 'Usuario creado exitosamente');
+      setOpenDialog(false);
+      setDialogType('');
+    } catch (error) {
+      console.error("❌ Error completo:", error);
+      console.error("❌ Respuesta del servidor:", error.response?.data);
+      setMensaje(`Error al guardar usuario: ${error.response?.data?.mensaje || error.message}`);
+    }
   };
 
   const editarUsuario = (u) => {
@@ -270,6 +323,14 @@ export default function PanelAdministracion() {
   };
 
   const eliminarCategoria = (id) => {
+    // Verificar si hay platillos asociados a esta categoría
+    const platillosEnCategoria = platillos.filter(p => p.id_categoria === id);
+    
+    if (platillosEnCategoria.length > 0) {
+      setMensaje(`No se puede eliminar la categoría porque tiene ${platillosEnCategoria.length} platillo(s) asociado(s). Primero mueve o elimina los platillos.`);
+      return;
+    }
+
     if (window.confirm('¿Estás seguro de que quieres eliminar esta categoría?')) {
       axios.delete(`${BACKEND_URL}/categorias/${id}`)
         .then(() => {
@@ -289,7 +350,7 @@ export default function PanelAdministracion() {
     totalUsuarios: usuarios.length,
     totalPedidos: pedidos.length,
     pedidosPendientes: pedidos.filter(p => p.estado === 'pendiente').length,
-    pedidosEnPreparacion: pedidos.filter(p => p.estado === 'en preparación').length,
+    pedidosEnPreparacion: pedidos.filter(p => p.estado === 'en_preparacion').length,
     pedidosCompletados: pedidos.filter(p => p.estado === 'listo').length,
     usuariosPorRol: {
       administradores: usuarios.filter(u => u.rol === 'administrador').length,
@@ -340,9 +401,9 @@ export default function PanelAdministracion() {
       {/* Tabs de navegación */}
       <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)} sx={{ mb: 3 }}>
         <Tab icon={<Assessment />} label="Estadísticas" />
-        <Tab icon={<Restaurant />} label="Platillos" />
+        <Tab icon={<Fastfood />} label="Platillos" />
         <Tab icon={<People />} label="Usuarios" />
-        <Tab label="Categorías" />
+        <Tab icon={<Category />} label="Categorías" />
       </Tabs>
 
       {/* Tab de estadísticas */}
@@ -399,6 +460,14 @@ export default function PanelAdministracion() {
                 sx={{ border: '1px solid #eee', mb: 1, borderRadius: 1 }}
                 secondaryAction={
                   <Box>
+                    <IconButton 
+                      edge="end" 
+                      onClick={() => cambiarEstadoPlatillo(p.id_platillo, p.estado === 'disponible' ? 'no_disponible' : 'disponible')} 
+                      color={p.estado === 'disponible' ? 'success' : 'warning'}
+                      title={p.estado === 'disponible' ? 'Marcar como no disponible' : 'Marcar como disponible'}
+                    >
+                      {p.estado === 'disponible' ? '✓' : '✗'}
+                    </IconButton>
                     <IconButton edge="end" onClick={() => editarPlatillo(p)} color="primary">
                       <Edit />
                     </IconButton>
@@ -408,10 +477,20 @@ export default function PanelAdministracion() {
                   </Box>
                 }
               >
-                <ListItemText
-                  primary={`${p.nombre} - $${p.precio}`}
-                  secondary={p.descripcion || 'Sin descripción'}
-                />
+                              <ListItemText
+                primary={`${p.nombre} - $${p.precio}`}
+                secondary={
+                  <Box>
+                    <Typography variant="body2" color="text.secondary">
+                      {p.descripcion || 'Sin descripción'}
+                    </Typography>
+                    <Typography variant="caption" color="primary">
+                      Categoría: {categorias.find(c => c.id_categoria === p.id_categoria)?.nombre || 'Sin categoría'} | 
+                      Estado: {p.estado || 'disponible'}
+                    </Typography>
+                  </Box>
+                }
+              />
               </ListItem>
             ))}
           </List>
@@ -510,10 +589,17 @@ export default function PanelAdministracion() {
                 onChange={manejarCambio} margin="normal" multiline rows={3}
               />
               <TextField 
-                fullWidth label="Categoría" name="id_categoria" type="number" value={formulario.id_categoria} 
+                fullWidth label="Categoría" name="id_categoria" value={formulario.id_categoria} 
                 onChange={manejarCambio} margin="normal" required
-                helperText="1: Hamburguesas, 2: Bebidas, 3: Postres, etc."
-              />
+                select SelectProps={{ native: true }}
+                helperText="Selecciona la categoría del platillo"
+              >
+                {categorias.map((categoria) => (
+                  <option key={categoria.id_categoria} value={categoria.id_categoria}>
+                    {categoria.nombre}
+                  </option>
+                ))}
+              </TextField>
               <Box sx={{ mt: 2, mb: 2 }}>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
                   Imagen (opcional): PNG, JPG, JPEG, GIF, WEBP - Máximo 10MB

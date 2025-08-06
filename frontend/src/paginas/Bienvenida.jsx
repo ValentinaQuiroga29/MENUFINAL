@@ -18,7 +18,7 @@ import {
   useNavigate 
 } from 'react-router-dom';
 import { 
-  Restaurant, 
+  Fastfood, 
   LocalShipping, 
   Star, 
   TrendingUp 
@@ -42,7 +42,7 @@ export default function Bienvenida() {
   // Características destacadas del sistema
   const features = [
     {
-      icon: <Restaurant sx={{ fontSize: 40, color: 'primary.main' }} />,
+      icon: <Fastfood sx={{ fontSize: 40, color: 'primary.main' }} />,
       title: 'Menú Digital',
       description: 'Explora nuestra amplia variedad de platillos con fotos y descripciones detalladas'
     },
@@ -104,6 +104,13 @@ export default function Bienvenida() {
       <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2 }}>
         {/* Header principal con título y descripción */}
         <Box sx={{ textAlign: 'center', mb: 8 }}>
+          <Box sx={{ textAlign: 'center', mb: 2 }}>
+            <img 
+              src="/img/logo-final.png" 
+              alt="Boom Burger Logo" 
+              style={{ width: '120px' }} 
+            />
+          </Box>
           <Typography 
             variant="h2" 
             sx={{ 

@@ -7,7 +7,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
 import App from './App.jsx';
-// import './index.css'; // si estás usando estilos globales
+import './index.css'; // si estás usando estilos globales
 import { ProveedorCarrito } from './contexto/CarritoContext';
 import { theme } from './theme';
 

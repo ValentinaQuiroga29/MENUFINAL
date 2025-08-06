@@ -20,14 +20,16 @@ import {
   TextField
 } from '@mui/material';
 import { 
-  Restaurant, 
+  Fastfood, 
   CheckCircle, 
   Schedule, 
   LocalShipping,
   Payment,
-  AttachMoney
+  AttachMoney,
+  LocalDining
 } from '@mui/icons-material';
 import axios from 'axios';
+import BACKEND_URL from '../config';
 
 export default function PanelMesero() {
   // Estados para pedidos, mensajes y diálogo de pago
@@ -39,7 +41,7 @@ export default function PanelMesero() {
 
   // Carga los pedidos activos al montar y cada 30 segundos
   const cargarPedidos = () => {
-    axios.get('http://192.168.2.7:5000/pedidos')
+    axios.get(`${BACKEND_URL}/pedidos`)
       .then(res => {
         // Filtra los pedidos relevantes para el mesero
         const pedidosActivos = res.data.filter(p => 
@@ -61,9 +63,9 @@ export default function PanelMesero() {
     return () => clearInterval(interval);
   }, []);
 
-  // Actualiza el estado de un pedido
+  // Actualiza el estado de un pedido (el mesero puede confirmar pedidos y entregar pedidos listos)
   const actualizarEstadoPedido = (idPedido, nuevoEstado) => {
-    axios.patch(`http://192.168.2.7:5000/pedidos/${idPedido}/estado`, {
+    axios.patch(`${BACKEND_URL}/pedidos/${idPedido}/estado`, {
       estado: nuevoEstado
     })
     .then(() => {
@@ -76,19 +78,21 @@ export default function PanelMesero() {
     });
   };
 
+
+
   // Registra el pago de un pedido y envía a cocina
   const registrarPago = (idPedido) => {
     const idMesero = parseInt(localStorage.getItem('usuario_id'));
     
     // Primero registra el pago
-    axios.post(`http://192.168.2.7:5000/pedidos/transacciones`, {
+    axios.post(`${BACKEND_URL}/pedidos/transacciones`, {
       id_pedido: idPedido,
       metodo_pago: 'efectivo',
       id_mesero: idMesero
     })
     .then(() => {
       // Luego envía el pedido a cocina
-      return axios.patch(`http://192.168.2.7:5000/pedidos/${idPedido}/estado`, {
+      return axios.patch(`${BACKEND_URL}/pedidos/${idPedido}/estado`, {
         estado: 'enviado_a_cocina'
       });
     })
@@ -114,7 +118,7 @@ export default function PanelMesero() {
   // Helpers para mostrar colores e íconos según el estado
   const getColorEstado = (estado) => {
     switch (estado) {
-      case 'esperando_pago': return 'error.main'; // Rojo para esperando pago
+      case 'esperando_confirmacion': return 'error.main'; // Rojo para esperando confirmación
       case 'pendiente': return 'warning.main';
       case 'pagado': return 'info.main';
       case 'en_preparacion': return 'primary.main';
@@ -126,10 +130,10 @@ export default function PanelMesero() {
 
   const getIconoEstado = (estado) => {
     switch (estado) {
-      case 'esperando_pago': return <AttachMoney />; // Ícono de dinero para esperando pago
+      case 'esperando_confirmacion': return <AttachMoney />; // Ícono de dinero para esperando confirmación
       case 'pendiente': return <Schedule />;
       case 'pagado': return <Payment />;
-      case 'en_preparacion': return <Restaurant />;
+      case 'en_preparacion': return <LocalDining />;
       case 'listo': return <CheckCircle />;
       case 'entregado': return <LocalShipping />;
       default: return <Schedule />;
@@ -138,7 +142,7 @@ export default function PanelMesero() {
 
   const getChipColor = (estado) => {
     switch (estado) {
-      case 'esperando_pago': return 'error'; // Rojo para esperando pago
+      case 'esperando_confirmacion': return 'error'; // Rojo para esperando confirmación
       case 'pendiente': return 'warning';
       case 'pagado': return 'info';
       case 'en_preparacion': return 'primary';
@@ -209,40 +213,29 @@ export default function PanelMesero() {
 
                 {/* Acciones según el estado del pedido */}
                 <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-                  {p.estado === 'esperando_pago' && (
+                  {p.estado === 'esperando_confirmacion' && (
                     <Button 
                       variant="contained" 
                       color="error"
                       startIcon={<AttachMoney />}
-                      onClick={() => abrirDialogPago(p)}
+                      onClick={() => actualizarEstadoPedido(p.id_pedido, 'confirmado_por_mesero')}
                       sx={{ fontWeight: 600 }}
                     >
-                      Recibir Pago y Enviar a Cocina
+                      Confirmar Pedido y Enviar a Cocina
                     </Button>
                   )}
                   {p.estado === 'pendiente' && (
                     <Button 
                       variant="contained" 
                       color="info"
-                      startIcon={<AttachMoney />}
-                      onClick={() => abrirDialogPago(p)}
-                      sx={{ fontWeight: 600 }}
-                    >
-                      Recibir Pago
-                    </Button>
-                  )}
-                  {p.estado === 'pagado' && (
-                    <Button 
-                      variant="contained" 
-                      color="primary"
                       startIcon={<Restaurant />}
-                      onClick={() => actualizarEstadoPedido(p.id_pedido, 'en preparación')}
+                      disabled
                       sx={{ fontWeight: 600 }}
                     >
-                      Enviar a Cocina
+                      En Preparación
                     </Button>
                   )}
-                  {p.estado === 'en preparación' && (
+                  {p.estado === 'en_preparacion' && (
                     <Button 
                       variant="contained" 
                       color="warning"
@@ -251,6 +244,17 @@ export default function PanelMesero() {
                       sx={{ fontWeight: 600 }}
                     >
                       En Preparación
+                    </Button>
+                  )}
+                  {p.estado === 'listo' && (
+                    <Button 
+                      variant="contained" 
+                      color="success"
+                      startIcon={<LocalShipping />}
+                      onClick={() => actualizarEstadoPedido(p.id_pedido, 'entregado')}
+                      sx={{ fontWeight: 600 }}
+                    >
+                      Entregar al Cliente
                     </Button>
                   )}
                   {p.estado === 'listo' && (

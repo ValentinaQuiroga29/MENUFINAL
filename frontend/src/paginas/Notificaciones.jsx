@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { List, ListItem, ListItemText, Typography, Alert } from '@mui/material';
 import axios from 'axios';
+import BACKEND_URL from '../config';
 
 export default function Notificaciones() {
   // Estado para las notificaciones y mensajes de error/info
@@ -18,7 +19,7 @@ export default function Notificaciones() {
       return;
     }
 
-    axios.get(`http://192.168.2.7:5000/notificaciones/usuario/${id_usuario}`)
+    axios.get(`${BACKEND_URL}/notificaciones/usuario/${id_usuario}`)
       .then(res => setNotis(res.data))
       .catch(() => setMensaje("Error al cargar notificaciones."));
   }, []);

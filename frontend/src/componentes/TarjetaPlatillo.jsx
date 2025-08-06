@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Card, CardMedia, CardContent, Typography, Button, Box, Tooltip } from '@mui/material';
-import { Restaurant, AddShoppingCart } from '@mui/icons-material';
+import { Fastfood, AddShoppingCart } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import BACKEND_URL from '../config';
 
@@ -30,13 +30,14 @@ export default function TarjetaPlatillo({ platillo, onAgregar }) {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 3,
+          borderRadius: 4,
           overflow: 'hidden',
+          background: 'white',
           transition: 'all 0.3s ease',
-          boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+          boxShadow: '0 6px 15px rgba(0,0,0,0.08)',
           '&:hover': {
-            transform: 'translateY(-5px) scale(1.02)',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+            transform: 'translateY(-6px)',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
           }
         }}
       >
@@ -48,21 +49,17 @@ export default function TarjetaPlatillo({ platillo, onAgregar }) {
               height="200"
               image={imageUrl}
               alt={platillo.nombre}
-              sx={{ 
-                objectFit: 'cover', 
+              sx={{
+                objectFit: 'cover',
                 width: '100%',
                 height: '100%',
-                transition: 'transform 0.4s ease', 
+                transition: 'transform 0.4s ease',
                 '&:hover': { transform: 'scale(1.05)' },
-                // Asegurar que la imagen sea visible
-                display: 'block',
-                visibility: 'visible',
-                opacity: 1,
-                zIndex: 1
+                borderBottom: '3px solid #FF6B35'
               }}
               onError={(e) => {
-              e.target.style.display = 'none';
-            }}
+                e.target.style.display = 'none';
+              }}
             />
 
           </Box>
@@ -77,26 +74,46 @@ export default function TarjetaPlatillo({ platillo, onAgregar }) {
               color: 'grey.500'
             }}
           >
-            <Restaurant sx={{ fontSize: 60 }} />
+            <Fastfood sx={{ fontSize: 60 }} />
           </Box>
         )}
 
         <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
           {/* Nombre del platillo */}
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              fontWeight: 700, 
+              mb: 1, 
+              fontFamily: 'Montserrat, sans-serif',
+              color: '#2C3E50'
+            }}
+          >
             {platillo.nombre}
           </Typography>
           {/* Descripción del platillo */}
           <Typography 
             variant="body2" 
             color="text.secondary" 
-            sx={{ mb: 2, flexGrow: 1, lineHeight: 1.5 }}
+            sx={{ 
+              mb: 2, 
+              flexGrow: 1, 
+              lineHeight: 1.6,
+              fontFamily: 'Montserrat, sans-serif'
+            }}
           >
             {platillo.descripcion || 'Sin descripción disponible'}
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             {/* Precio del platillo */}
-            <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 800, 
+                color: '#FF6B35', 
+                fontFamily: 'Montserrat, sans-serif'
+              }}
+            >
               ${platillo.precio}
             </Typography>
             {/* Botón para agregar al carrito */}
@@ -105,7 +122,18 @@ export default function TarjetaPlatillo({ platillo, onAgregar }) {
                 variant="contained"
                 onClick={() => onAgregar(platillo)}
                 startIcon={<AddShoppingCart />}
-                sx={{ fontWeight: 600, borderRadius: 2 }}
+                sx={{
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  fontFamily: 'Montserrat, sans-serif',
+                  background: 'linear-gradient(45deg, #FF6B35 30%, #E74C3C 90%)',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
+                  '&:hover': {
+                    background: 'linear-gradient(45deg, #E74C3C 30%, #FF6B35 90%)',
+                    transform: 'translateY(-2px)',
+                    boxShadow: '0 6px 15px rgba(0,0,0,0.2)'
+                  }
+                }}
               >
                 Agregar
               </Button>

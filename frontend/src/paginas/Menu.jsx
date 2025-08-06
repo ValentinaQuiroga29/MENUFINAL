@@ -1,164 +1,94 @@
 // Menu.jsx
-// Página principal para mostrar el menú de platillos y categorías. Inspirado en las mejores apps de restaurantes.
-
 import React, { useEffect, useState } from 'react';
 import {
-  Grid,
-  Typography,
-  Box,
-  Chip,
-  Container,
-  Card,
-  CardContent,
-  Alert,
-  CircularProgress,
-  Button,
-  Zoom,
-  Fade,
-  Paper,
-  Divider,
-  IconButton,
-  Badge,
-  useTheme,
-  useMediaQuery,
-  AppBar,
-  Toolbar,
-  Avatar,
-  Tabs,
-  Tab
+  AppBar, Toolbar, Box, Typography, IconButton, Badge, Container,
+  CircularProgress, Alert, Button, Paper, Chip, Grid, useTheme,
+  useMediaQuery, Avatar, Snackbar, Select, MenuItem, FormControl, InputLabel
 } from '@mui/material';
-import { 
-  Restaurant, 
-  Category, 
-  Star, 
-  LocalDining, 
-  AddShoppingCart,
-  Favorite,
-  FavoriteBorder,
-  TrendingUp,
-  FlashOn,
+import {
+  LunchDining,
+  Liquor,
+  BakeryDining,
+  BrunchDining,
   EmojiFoodBeverage,
-  LocalPizza,
-  LocalCafe,
-  Cake,
-  RestaurantMenu,
-  Search,
+  Restaurant,
+  Fastfood,
   ShoppingCart,
-  Person,
-  Home,
-  FilterList,
-  Sort
+  FlashOn,
+  Storefront,
+  RestaurantMenu,
+  DinnerDining
 } from '@mui/icons-material';
+import { motion } from 'framer-motion';
 import axios from 'axios';
-import TarjetaPlatillo from '../componentes/TarjetaPlatillo';
 import { usarCarrito } from '../contexto/CarritoContext';
 import { useNavigate } from 'react-router-dom';
+import TarjetaPlatillo from '../componentes/TarjetaPlatillo';
 import BACKEND_URL from '../config';
 
-// Paleta de colores inspirada en McDonald's y Starbucks
-const primaryColor = '#FF6B35'; // Naranja vibrante
-const secondaryColor = '#2C3E50'; // Azul oscuro
-const accentColor = '#E74C3C'; // Rojo
-const successColor = '#27AE60'; // Verde
-const warningColor = '#F39C12'; // Amarillo
+const primaryColor = '#FF6B35';
+const secondaryColor = '#2C3E50';
+const accentColor = '#E74C3C';
 const gradientBg = `linear-gradient(135deg, ${primaryColor} 0%, ${accentColor} 100%)`;
-const cardGradient = 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)';
 
 export default function Menu() {
-  // Estados para platillos, categorías, selección, carga y errores
   const [platillos, setPlatillos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [favoritos, setFavoritos] = useState(new Set());
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('popular');
+  const [snackOpen, setSnackOpen] = useState(false);
   const { agregarAlCarrito, carrito } = usarCarrito();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  // Carga los datos de platillos y categorías al montar el componente
   useEffect(() => {
+    const cargarDatos = async () => {
+      try {
+        setLoading(true);
+        const [resPlatillos, resCategorias] = await Promise.all([
+          axios.get(`${BACKEND_URL}/platillos`),
+          axios.get(`${BACKEND_URL}/categorias`)
+        ]);
+        setPlatillos(resPlatillos.data);
+        setCategorias(resCategorias.data);
+      } catch (err) {
+        setError('Error al cargar el menú. Verifica el backend.');
+      } finally {
+        setLoading(false);
+      }
+    };
     cargarDatos();
   }, []);
 
-  // Función para obtener datos del backend
-  const cargarDatos = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const [platillosRes, categoriasRes] = await Promise.all([
-        axios.get(`${BACKEND_URL}/platillos`),
-        axios.get(`${BACKEND_URL}/categorias`)
-      ]);
-      setPlatillos(platillosRes.data);
-      setCategorias(categoriasRes.data);
-    } catch (err) {
-      if (err.code === 'ERR_NETWORK') {
-        setError('No se puede conectar con el servidor. Verifica que el backend esté corriendo.');
-      } else if (err.response?.status === 404) {
-        setError('Rutas no encontradas. Verifica que el backend esté configurado correctamente.');
-      } else if (err.response?.status === 500) {
-        setError('Error interno del servidor. Revisa los logs del backend.');
-      } else {
-        setError(`Error al cargar el menú. Verifica que el backend esté corriendo en ${BACKEND_URL}`);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Agrega un platillo al carrito
   const handleAgregar = (platillo) => {
     agregarAlCarrito(platillo);
+    setSnackOpen(true);
   };
 
-  // Maneja favoritos
-  const toggleFavorito = (platilloId) => {
-    const newFavoritos = new Set(favoritos);
-    if (newFavoritos.has(platilloId)) {
-      newFavoritos.delete(platilloId);
-    } else {
-      newFavoritos.add(platilloId);
-    }
-    setFavoritos(newFavoritos);
+  const filtrarPlatillos = () => {
+    return platillos
+      .filter(p => categoriaSeleccionada === 0 || p.id_categoria === categoriaSeleccionada)
+      .filter(p => p.nombre.toLowerCase().includes(searchTerm.toLowerCase()));
   };
 
-  // Filtra y ordena los platillos
-  const platillosFiltrados = platillos
-    .filter(p => categoriaSeleccionada === 0 || p.id_categoria === categoriaSeleccionada)
-    .filter(p => p.nombre.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => {
-      switch (sortBy) {
-        case 'price-low':
-          return a.precio - b.precio;
-        case 'price-high':
-          return b.precio - a.precio;
-        case 'name':
-          return a.nombre.localeCompare(b.nombre);
-        default:
-          return 0;
-      }
-    });
-
-  // Obtiene el nombre de la categoría por id
-  const getCategoriaNombre = (idCategoria) => {
-    const categoria = categorias.find(c => c.id_categoria === idCategoria);
-    return categoria ? categoria.nombre : 'Sin categoría';
-  };
-
-  // Obtiene el icono de la categoría
   const getCategoriaIcon = (nombre) => {
     switch (nombre.toLowerCase()) {
-      case 'entradas': return <RestaurantMenu />;
-      case 'platos principales': return <LocalDining />;
-      case 'postres': return <Cake />;
-      case 'bebidas': return <LocalCafe />;
-      case 'ensaladas': return <EmojiFoodBeverage />;
+      case 'hamburguesas': return <LunchDining />;
+      case 'bebidas': return <Liquor />;
+      case 'postres': return <BakeryDining />;
+      case 'acompañamientos': return <BrunchDining />;
+      case 'entradas': return <Fastfood />;
+      case 'ensaladas': return <DinnerDining />;
       default: return <Restaurant />;
     }
+  };
+
+  const getCategoriaNombre = (id) => {
+    const cat = categorias.find(c => c.id_categoria === id);
+    return cat ? cat.nombre : 'Desconocida';
   };
 
   // Muestra un loader moderno mientras se cargan los datos
@@ -261,84 +191,91 @@ export default function Menu() {
     );
   }
 
-  // Render principal del menú moderno
+  if (loading) {
+    return (
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: gradientBg }}>
+        <CircularProgress size={80} sx={{ color: 'white' }} />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container sx={{ py: 5 }}>
+        <Paper sx={{ p: 4, textAlign: 'center', borderRadius: 3 }}>
+          <FlashOn sx={{ fontSize: 60, color: accentColor, mb: 2 }} />
+          <Typography variant="h5" gutterBottom>{error}</Typography>
+          <Button variant="contained" onClick={() => window.location.reload()}>Recargar</Button>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
-    <Box sx={{ minHeight: '100vh', background: '#f5f5f5' }}>
-      {/* App Bar inspirado en McDonald's */}
-      <AppBar position="sticky" sx={{ 
-        background: 'white', 
-        color: secondaryColor,
-        boxShadow: '0 2px 10px rgba(0,0,0,0.1)'
-      }}>
+    <Box sx={{ backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
+      <AppBar position="sticky" sx={{ background: 'white', color: secondaryColor }}>
         <Toolbar>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
-            <Avatar sx={{ 
-              background: gradientBg,
-              width: 40,
-              height: 40
-            }}>
-              <Restaurant />
-            </Avatar>
-            <Box>
-              <Typography variant="h6" sx={{ 
-                fontWeight: 800,
-                color: primaryColor,
-                fontSize: '1.2rem'
-              }}>
-                BOOM BURGER
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Menú Digital
-              </Typography>
-            </Box>
-          </Box>
-          
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton sx={{ color: secondaryColor }}>
-              <Search />
-            </IconButton>
+          <Avatar 
+            alt="Boom Burger Logo"
+            src="/img/logo-final.png"
+            sx={{ 
+              width: 48, 
+              height: 48, 
+              mr: 2 
+            }} 
+          />
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              flexGrow: 1, 
+              fontWeight: 700, 
+              color: primaryColor,
+              fontFamily: 'Montserrat, sans-serif'
+            }}
+          >
+            Boom Burger
+          </Typography>
+          <IconButton color="inherit" onClick={() => navigate('/carrito')}>
             <Badge badgeContent={carrito.length} color="error">
-              <IconButton 
-                sx={{ color: secondaryColor }}
-                onClick={() => navigate('/carrito')}
-              >
-                <ShoppingCart />
-              </IconButton>
+              <ShoppingCart />
             </Badge>
-            <IconButton sx={{ color: secondaryColor }}>
-              <Person />
-            </IconButton>
-          </Box>
+          </IconButton>
         </Toolbar>
       </AppBar>
 
-      {/* Hero Section */}
-      <Box sx={{
-        background: gradientBg,
-        py: 4,
-        px: 2
-      }}>
-        <Container maxWidth="lg">
-          <Typography variant="h4" sx={{ 
-            color: 'white',
-            fontWeight: 800,
-            mb: 1,
-            textAlign: 'center'
-          }}>
-            ¡Bienvenido a Boom Burger!
-          </Typography>
-          <Typography variant="body1" sx={{ 
-            color: 'rgba(255,255,255,0.9)',
-            textAlign: 'center',
-            mb: 3
-          }}>
-            Descubre nuestras deliciosas hamburguesas y comidas rápidas
-          </Typography>
-        </Container>
+      {/* Hero Section con Logo */}
+      <Box
+        component={motion.div}
+        initial={{ opacity: 0, y: -30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: 'easeOut' }}
+        sx={{
+          width: '100%',
+          height: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          textAlign: 'center',
+          overflow: 'hidden',
+          px: { xs: 2, sm: 4, md: 6 },
+          py: { xs: 6, sm: 8, md: 10 },
+          minHeight: { xs: '50vh', sm: '60vh', md: '70vh' }
+        }}
+      >
+        <img
+          src="/img/logo-final.png"
+          alt="Boom Burger"
+          style={{
+            width: '100%',
+            maxWidth: '90%',
+            height: 'auto',
+            objectFit: 'contain'
+          }}
+        />
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 3 }}>
-        {/* Filtros y búsqueda */}
         <Paper sx={{
           p: 2,
           mb: 3,
@@ -346,97 +283,104 @@ export default function Menu() {
           borderRadius: 2,
           boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
         }}>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', flex: 1 }}>
-              <Chip 
-                label="Todos" 
-                onClick={() => setCategoriaSeleccionada(0)} 
-                color={categoriaSeleccionada === 0 ? "primary" : "default"} 
-                variant={categoriaSeleccionada === 0 ? "filled" : "outlined"} 
-                icon={<Restaurant />}
-                sx={{ 
-                  fontWeight: 600,
-                  background: categoriaSeleccionada === 0 ? gradientBg : 'transparent',
-                  color: categoriaSeleccionada === 0 ? 'white' : 'inherit'
-                }} 
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <img 
+                src="/img/logo-final.png" 
+                alt="Boom Burger Logo" 
+                style={{ width: '32px', height: '32px' }} 
               />
-              {categorias.map((categoria) => (
-                <Chip 
-                  key={categoria.id_categoria} 
-                  label={categoria.nombre} 
-                  onClick={() => setCategoriaSeleccionada(categoria.id_categoria)} 
-                  color={categoriaSeleccionada === categoria.id_categoria ? "primary" : "default"} 
-                  variant={categoriaSeleccionada === categoria.id_categoria ? "filled" : "outlined"} 
-                  icon={getCategoriaIcon(categoria.nombre)}
-                  sx={{ 
-                    fontWeight: 600,
-                    background: categoriaSeleccionada === categoria.id_categoria ? gradientBg : 'transparent',
-                    color: categoriaSeleccionada === categoria.id_categoria ? 'white' : 'inherit'
-                  }} 
-                />
-              ))}
+              <Typography 
+                variant="h6" 
+                sx={{ fontFamily: 'Montserrat, sans-serif' }}
+              >
+                Categorías
+              </Typography>
             </Box>
-            
-            <IconButton sx={{ color: secondaryColor }}>
-              <FilterList />
-            </IconButton>
-            <IconButton sx={{ color: secondaryColor }}>
-              <Sort />
-            </IconButton>
+          </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <FormControl fullWidth sx={{ maxWidth: 400 }}>
+              <InputLabel id="select-categoria-label" sx={{ fontWeight: 600 }}>
+                Categoría
+              </InputLabel>
+              <Select
+                labelId="select-categoria-label"
+                value={categoriaSeleccionada}
+                label="Categoría"
+                onChange={(e) => setCategoriaSeleccionada(e.target.value)}
+                sx={{
+                  borderRadius: 3,
+                  backgroundColor: '#fff',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                  fontWeight: 600,
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'rgba(0,0,0,0.2)',
+                    borderWidth: '2px'
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: primaryColor
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: primaryColor,
+                    borderWidth: '2px'
+                  }
+                }}
+              >
+                <MenuItem value={0} sx={{ fontWeight: 600, py: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Restaurant sx={{ color: primaryColor }} />
+                    Todas las categorías
+                  </Box>
+                </MenuItem>
+                {categorias.map(categoria => (
+                  <MenuItem 
+                    key={categoria.id_categoria} 
+                    value={categoria.id_categoria}
+                    sx={{ 
+                      fontWeight: 600, 
+                      py: 2,
+                      '&:hover': {
+                        backgroundColor: 'rgba(255, 107, 53, 0.1)'
+                      }
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      {getCategoriaIcon(categoria.nombre)}
+                      {categoria.nombre}
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
           </Box>
         </Paper>
 
-        {/* Contador de platillos */}
-        <Box sx={{ 
-          mb: 3, 
-          textAlign: 'center',
-          background: 'white',
-          borderRadius: 2,
-          p: 2,
-          boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-        }}>
-          <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600 }}>
-            🍔 {platillosFiltrados.length} platillo{platillosFiltrados.length !== 1 ? 's' : ''} 
-            {categoriaSeleccionada !== 0 && ` en ${getCategoriaNombre(categoriaSeleccionada)}`}
-          </Typography>
-        </Box>
+        <Typography variant="subtitle1" sx={{ mb: 2, textAlign: 'center' }}>
+          {filtrarPlatillos().length} resultado{filtrarPlatillos().length !== 1 ? 's' : ''}{categoriaSeleccionada !== 0 && ` en ${getCategoriaNombre(categoriaSeleccionada)}`}
+        </Typography>
 
-        {/* Lista de platillos o mensaje si no hay */}
-        {platillosFiltrados.length === 0 ? (
-          <Paper sx={{ 
-            textAlign: 'center', 
-            py: 8,
-            background: 'white',
-            borderRadius: 2,
-            boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-          }}>
-            <Restaurant sx={{ fontSize: 80, color: '#ccc', mb: 2 }} />
-            <Typography variant="h6" color="text.secondary" gutterBottom>
-              No hay platillos disponibles
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {categoriaSeleccionada !== 0 
-                ? `No hay platillos en la categoría "${getCategoriaNombre(categoriaSeleccionada)}"`
-                : 'No hay platillos en el menú actualmente'}
-            </Typography>
+        {filtrarPlatillos().length === 0 ? (
+          <Paper sx={{ p: 4, textAlign: 'center' }}>
+            <Typography variant="h6">No se encontraron platillos.</Typography>
           </Paper>
         ) : (
           <Grid container spacing={2}>
-            {platillosFiltrados.map((platillo, index) => (
-              <Zoom in timeout={200 + index * 100} key={platillo.id_platillo}>
-                <Grid item xs={12} sm={6} md={4} lg={3}>
-                  <TarjetaPlatillo 
-                    platillo={platillo} 
-                    onAgregar={handleAgregar}
-                  />
-                </Grid>
-              </Zoom>
+            {filtrarPlatillos().map(platillo => (
+              <Grid item xs={12} sm={6} md={4} lg={3} key={platillo.id_platillo}>
+                <TarjetaPlatillo platillo={platillo} onAgregar={handleAgregar} />
+              </Grid>
             ))}
           </Grid>
         )}
-        
-
       </Container>
+
+      <Snackbar
+        open={snackOpen}
+        autoHideDuration={2000}
+        onClose={() => setSnackOpen(false)}
+        message="🛒 Agregado al carrito"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
     </Box>
   );
 }

@@ -11,18 +11,32 @@ import {
   Menu,
   MenuItem,
   Divider,
-  Tooltip
+  Tooltip,
+  Drawer,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  ListItemButton
 } from '@mui/material';
 import { 
   ShoppingCart, 
   Notifications, 
   Logout, 
   AccountCircle,
+  Person,
+  Menu as MenuIcon,
+  Home,
   Restaurant,
-  Person
+  ShoppingBasket,
+  NotificationsActive,
+  AdminPanelSettings,
+  Kitchen,
+  PersonAdd
 } from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
 import { usarCarrito } from '../contexto/CarritoContext';
+
 
 export default function BarraNavegacion() {
   const usuarioLogueado = Boolean(localStorage.getItem('rol'));
@@ -31,6 +45,7 @@ export default function BarraNavegacion() {
   const navigate = useNavigate();
   
   const [anchorEl, setAnchorEl] = React.useState(null);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const open = Boolean(anchorEl);
   
   const handleClick = (event) => {
@@ -63,7 +78,16 @@ export default function BarraNavegacion() {
       <Toolbar sx={{ justifyContent: 'space-between', py: 1 }}>
         {/* Logo y título */}
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Restaurant sx={{ mr: 2, fontSize: 32 }} />
+          <img 
+            src="/img/logo-final.png" 
+            alt="Boom Burger Logo" 
+            style={{ 
+              width: '32px', 
+              height: '32px',
+              marginRight: '12px',
+              objectFit: 'contain'
+            }} 
+          />
           <Typography 
             variant="h5" 
             component={Link} 
@@ -158,16 +182,11 @@ export default function BarraNavegacion() {
               <Button
                 onClick={handleClick}
                 startIcon={
-                  <Avatar 
-                    sx={{ 
-                      width: 32, 
-                      height: 32, 
-                      bgcolor: 'rgba(255,255,255,0.2)',
-                      fontSize: '0.875rem'
-                    }}
-                  >
-                    {localStorage.getItem('rol')?.charAt(0).toUpperCase()}
-                  </Avatar>
+                  <Avatar
+                    alt="Boom Burger Logo"
+                    src="/img/logo-final.png"
+                    sx={{ width: 40, height: 40 }}
+                  />
                 }
                 sx={{
                   color: '#fff',
